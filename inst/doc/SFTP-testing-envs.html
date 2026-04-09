@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Creating a robust, zero-config SFTP testing environment on different platforms</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Creating a robust, zero-config SFTP testing
+environment on different platforms</h1>
+
+
+
+<div id="technical-summary" class="section level1">
+<h1>Technical Summary</h1>
+<div id="project-objective" class="section level2">
+<h2>1. Project Objective</h2>
+<p>To build an automated testing suite for the <code>sftpR</code>
+package that functions seamlessly across three distinct environments
+without manual configuration or security interruptions.</p>
+</div>
+<div id="the-core-challenges" class="section level2">
+<h2>2. The Core Challenges</h2>
+<div id="a.-ssh-security-handshakes-the-interactive-problem" class="section level3">
+<h3>A. SSH Security Handshakes (The “Interactive” Problem)</h3>
+<ul>
+<li><strong>Host Key Fingerprints:</strong> Docker containers generate
+new SSH keys on every start. Standard clients detect this change and
+abort the connection to prevent “Man-in-the-Middle” attacks.</li>
+<li><strong>Prompt Hanging:</strong> In CI/CD (GitHub
+Actions/<code>act</code>), there is no terminal user to type “yes” to
+the “Trust this host?” prompt, causing tests to time out or crash.</li>
+</ul>
+</div>
+<div id="b.-network-architecture-conflicts-the-port-problem" class="section level3">
+<h3>B. Network Architecture Conflicts (The “Port” Problem)</h3>
+<ul>
+<li><strong>Local/Cloud VM:</strong> The R process runs <em>outside</em>
+the Docker engine. It must use <strong>Port Mapping</strong>
+(<code>127.0.0.1:2222</code> or <code>2223</code>) to reach the
+container.</li>
+<li><strong><code>act</code> (Local CI):</strong> The R process runs
+<em>inside</em> a container on the same Docker network. It sees the SFTP
+container as a “neighbor” and must use the <strong>Internal
+IP/Port</strong> (<code>sftp:22</code>).</li>
+<li><strong>Port Clashing:</strong> Using port <code>2222</code> for
+both local dev and CI tests causes failures if a local container is
+already active.</li>
+</ul>
+<hr />
+</div>
+</div>
+<div id="implemented-solutions" class="section level2">
+<h2>3. Implemented Solutions</h2>
+<div id="layer-1-r6-class-blindfold-security-bypass" class="section level3">
+<h3>Layer 1: R6 Class “Blindfold” (Security Bypass)</h3>
+<p>Modified the R handle initialization to bypass strict SSH checks. *
+<strong><code>ssh_knownhosts = NULL</code></strong>: Instructs
+<code>libcurl</code> to ignore the system <code>known_hosts</code> file.
+* <strong><code>ssl_verifyhost = 0</code></strong>: Prevents connection
+drops if the IP/Host doesn’t match the certificate/key exactly.</p>
+</div>
+<div id="layer-2-environment-aware-routing-helper-sftp.r" class="section level3">
+<h3>Layer 2: Environment-Aware Routing (<code>helper-sftp.R</code>)</h3>
+<p>Implemented a logic gate that detects the runner environment and
+selects the correct connection string: * <strong><code>act</code>
+Logic:</strong> Connects to <code>sftp</code> on <strong>Port
+22</strong>. * <strong>Cloud Logic:</strong> Connects to
+<code>127.0.0.1</code> on <strong>Port 2223</strong>. * <strong>Local
+Logic:</strong> Connects to <code>127.0.0.1</code> on <strong>Port
+2222</strong>.</p>
+</div>
+<div id="layer-3-dynamic-infrastructure-r-cmd-check.yaml" class="section level3">
+<h3>Layer 3: Dynamic Infrastructure (<code>R-CMD-check.yaml</code>)</h3>
+<ul>
+<li><strong>Isolation:</strong> Shifted the CI port to <code>2223</code>
+to prevent interference with local dev.</li>
+<li><strong>DNS Injection:</strong> Used <code>docker inspect</code> to
+grab the internal IP and added it to <code>/etc/hosts</code> as
+<code>sftp</code>.</li>
+<li><strong>Network Discovery:</strong> Added logic to identify the
+specific Docker network name used by <code>act</code> to ensure
+containers can “see” each other.</li>
+</ul>
+<hr />
+</div>
+</div>
+<div id="modified-files-impact" class="section level2">
+<h2>4. Modified Files &amp; Impact</h2>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">File</th>
+<th align="left">Change</th>
+<th align="left">Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><strong><code>R/sftp_connection.R</code></strong></td>
+<td align="left">Added bypass options to <code>curl</code> handle.</td>
+<td align="left">Eliminates “Host Key not OK” errors and interactive
+prompts.</td>
+</tr>
+<tr class="even">
+<td align="left"><strong><code>tests/testthat/helper-sftp.R</code></strong></td>
+<td align="left">Created <code>get_conn_info()</code>.</td>
+<td align="left">Switches between Internal (22) and External (2223)
+ports automatically.</td>
+</tr>
+<tr class="odd">
+<td align="left"><strong><code>.github/workflows/R-CMD-check.yaml</code></strong></td>
+<td align="left">Reordered steps and added network/IP exports.</td>
+<td align="left">Ensures the SFTP server is ready and reachable before R
+tests begin.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
